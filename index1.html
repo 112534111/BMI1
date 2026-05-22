@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極致美學 BMI 助手 - 雲端版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        
+        :root {
+            --primary: #6366f1;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: #0f172a;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #f8fafc;
+        }
+
+        .blob {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+            filter: blur(80px);
+            border-radius: 50%;
+            z-index: -1;
+            animation: move 20s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%); }
+            to { transform: translate(10%, 10%); }
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-group input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+            outline: none;
+        }
+
+        .gauge-track {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gauge-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+            background: linear-gradient(90deg, #3b82f6, #10b981, #f59e0b, #ef4444);
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateX(4px);
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="blob"></div>
+
+    <div class="glass-card w-full max-w-3xl p-8 md:p-12">
+        <!-- 頂部資訊欄 -->
+        <div id="authHeader" class="flex justify-between items-center mb-10 pb-6 border-b border-white/5">
+            <h1 class="text-2xl font-bold tracking-tight text-white">BMI 雲端助手</h1>
+            
+            <div id="authContent">
+                <!-- 登入前 -->
+                <button id="loginBtn" onclick="handleSignIn()" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-5 py-2.5 rounded-2xl text-sm font-medium transition-all active:scale-95">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                    Google 登入
+                </button>
+                
+                <!-- 登入後 -->
+                <div id="userInfo" class="hidden flex items-center gap-4">
+                    <div class="text-right">
+                        <p id="userName" class="text-sm font-bold text-white"></p>
+                        <button onclick="handleSignOut()" class="text-[10px] text-slate-500 hover:text-red-400 uppercase tracking-widest font-bold">登出</button>
+                    </div>
+                    <img id="userPhoto" src="" class="w-10 h-10 rounded-full ring-2 ring-indigo-500/30">
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-12">
+            <!-- 左側：輸入 -->
+            <div class="lg:col-span-2 space-y-8">
+                <div class="space-y-6">
+                    <div class="input-group">
+                        <label class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2 block">身高 Height (cm)</label>
+                        <input type="number" id="height" placeholder="例如 175" class="w-full px-5 py-4 rounded-2xl text-lg outline-none">
+                    </div>
+                    <div class="input-group">
+                        <label class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2 block">體重 Weight (kg)</label>
+                        <input type="number" id="weight" placeholder="例如 68" class="w-full px-5 py-4 rounded-2xl text-lg outline-none">
+                    </div>
+                    <button onclick="calculateAndSave()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-5 rounded-2xl shadow-xl shadow-indigo-900/40 transition-all active:scale-95 text-lg">
+                        計算並同步
+                    </button>
+                </div>
+
+                <div id="resultArea" class="hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div class="text-center p-6 bg-white/5 rounded-3xl border border-white/5">
+                        <h2 id="bmiValue" class="text-7xl font-black text-white mb-2">0.0</h2>
+                        <div id="bmiStatus" class="inline-block px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-6"></div>
+                        <div class="gauge-track">
+                            <div id="gaugeFill" class="gauge-fill"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側：歷史 -->
+            <div class="lg:col-span-3 flex flex-col min-h-[400px]">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-6 flex items-center justify-between">
+                    測量紀錄 History
+                    <span id="recordCount" class="bg-indigo-500/20 text-indigo-400 px-2.5 py-0.5 rounded-full text-[10px]">0</span>
+                </h3>
+                
+                <div id="historyList" class="flex-grow overflow-y-auto space-y-3 pr-2">
+                    <div id="historyPlaceholder" class="text-center py-20 text-slate-600 text-sm italic">
+                        請登入以同步您的健康數據
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 hidden px-6 py-3 bg-red-500 text-white rounded-2xl shadow-2xl text-sm font-bold z-50 animate-in fade-in zoom-in"></div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase 配置 (由使用者提供)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDvtBHxFK7bFpb9AMtLctMrC-bayLHYYz0",
+            authDomain: "bmisys-152ce.firebaseapp.com",
+            projectId: "bmisys-152ce",
+            storageBucket: "bmisys-152ce.firebasestorage.app",
+            messagingSenderId: "35720806450",
+            appId: "1:35720806450:web:333dabf88e37b38de2bc2b"
+        };
+
+        // 初始化
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bmisys-web-app';
+
+        let user = null;
+        let unsubscribeHistory = null;
+
+        // 初始化認證流程 (RULE 3)
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            }
+        };
+        initAuth();
+
+        // 監聽登入狀態
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            const loginBtn = document.getElementById('loginBtn');
+            const userInfo = document.getElementById('userInfo');
+            const placeholder = document.getElementById('historyPlaceholder');
+            
+            if (u) {
+                loginBtn.classList.add('hidden');
+                userInfo.classList.remove('hidden');
+                document.getElementById('userName').innerText = u.displayName;
+                document.getElementById('userPhoto').src = u.photoURL;
+                placeholder.innerText = "載入數據中...";
+                bindHistory(u.uid);
+            } else {
+                loginBtn.classList.remove('hidden');
+                userInfo.classList.add('hidden');
+                if (unsubscribeHistory) unsubscribeHistory();
+                document.getElementById('historyList').innerHTML = '<div id="historyPlaceholder" class="text-center py-20 text-slate-600 text-sm italic">請登入以同步您的健康數據</div>';
+                document.getElementById('recordCount').innerText = '0';
+            }
+        });
+
+        // Google 登入
+        window.handleSignIn = async () => {
+            const provider = new GoogleAuthProvider();
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (e) {
+                showToast("登入過程發生錯誤");
+            }
+        };
+
+        // 登出
+        window.handleSignOut = () => signOut(auth);
+
+        // 計算與儲存 (RULE 1)
+        window.calculateAndSave = async () => {
+            const h = parseFloat(document.getElementById('height').value);
+            const w = parseFloat(document.getElementById('weight').value);
+            
+            if (!h || !w || h <= 0 || w <= 0) {
+                showToast("請輸入有效的數值");
+                return;
+            }
+
+            const bmi = parseFloat((w / ((h / 100) ** 2)).toFixed(1));
+            updateUI(bmi);
+
+            if (!user) {
+                showToast("未登入：紀錄僅供參考，不會存檔");
+                return;
+            }
+
+            try {
+                // 使用嚴格路徑 (RULE 1): /artifacts/{appId}/users/{userId}/{collectionName}
+                const colRef = collection(db, 'artifacts', appId, 'users', user.uid, 'bmi_records');
+                await addDoc(colRef, {
+                    h, w, bmi,
+                    timestamp: serverTimestamp()
+                });
+            } catch (e) {
+                console.error(e);
+                showToast("雲端同步失敗");
+            }
+        };
+
+        // 綁定歷史紀錄 (RULE 1 & 2)
+        function bindHistory(uid) {
+            const colRef = collection(db, 'artifacts', appId, 'users', uid, 'bmi_records');
+            
+            // 使用 onSnapshot 並在 JS 記憶體進行簡單排序 (RULE 2)
+            unsubscribeHistory = onSnapshot(colRef, (snapshot) => {
+                const list = document.getElementById('historyList');
+                const count = document.getElementById('recordCount');
+                
+                if (snapshot.empty) {
+                    list.innerHTML = '<div class="text-center py-20 text-slate-600 text-sm italic">尚無歷史紀錄</div>';
+                    count.innerText = '0';
+                    return;
+                }
+
+                const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => {
+                        const timeA = a.timestamp?.seconds || 0;
+                        const timeB = b.timestamp?.seconds || 0;
+                        return timeB - timeA;
+                    });
+
+                count.innerText = data.length;
+                list.innerHTML = data.map(item => {
+                    const date = item.timestamp ? new Date(item.timestamp.seconds * 1000).toLocaleDateString() : '同步中...';
+                    const { color } = getStatusInfo(item.bmi);
+                    return `
+                        <div class="history-item p-4 rounded-2xl flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-white ${color.replace('text-', 'bg-')}">
+                                    ${item.bmi}
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-500 font-bold uppercase tracking-tighter">${date}</p>
+                                    <p class="text-[10px] text-slate-600">${item.h}cm / ${item.w}kg</p>
+                                </div>
+                            </div>
+                            <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </div>
+                    `;
+                }).join('');
+            }, (err) => {
+                console.error("Snapshot error:", err);
+            });
+        }
+
+        // UI 輔助功能
+        function getStatusInfo(bmi) {
+            if (bmi < 18.5) return { label: '體重過輕', color: 'text-blue-400', bg: 'bg-blue-400/10' };
+            if (bmi < 24) return { label: '體態標準', color: 'text-emerald-400', bg: 'bg-emerald-400/10' };
+            if (bmi < 27) return { label: '稍嫌過重', color: 'text-orange-400', bg: 'bg-orange-400/10' };
+            return { label: '重度肥胖', color: 'text-red-400', bg: 'bg-red-400/10' };
+        }
+
+        function updateUI(bmi) {
+            const res = document.getElementById('resultArea');
+            const val = document.getElementById('bmiValue');
+            const status = document.getElementById('bmiStatus');
+            const fill = document.getElementById('gaugeFill');
+
+            res.classList.remove('hidden');
+            val.innerText = bmi;
+            
+            const info = getStatusInfo(bmi);
+            status.innerText = info.label;
+            status.className = `inline-block px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-6 ${info.color} ${info.bg}`;
+            
+            let p = ((bmi - 15) / (40 - 15)) * 100;
+            fill.style.width = `${Math.min(Math.max(p, 5), 100)}%`;
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+    </script>
+</body>
+</html>
